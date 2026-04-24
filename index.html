@@ -3,43 +3,32 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>포켓몬 타입 카운터</title>
+<title>포켓몬 타입 계산기</title>
 
 <style>
 body {
-  font-family: -apple-system, BlinkMacSystemFont;
-  background: #0f172a;
-  color: white;
-  padding: 20px;
-}
-h2 {
-  text-align: center;
+  font-family:-apple-system;
+  background:#0f172a;
+  color:white;
+  padding:20px;
 }
 .card {
-  background: #1e293b;
-  padding: 15px;
-  border-radius: 12px;
-  margin-bottom: 15px;
+  background:#1e293b;
+  padding:15px;
+  border-radius:12px;
+  margin-bottom:15px;
 }
-select, button {
-  width: 100%;
-  padding: 12px;
-  margin-top: 8px;
-  border-radius: 10px;
-  border: none;
-  font-size: 16px;
+select,button {
+  width:100%;
+  padding:12px;
+  margin-top:8px;
+  border-radius:10px;
+  border:none;
 }
-button {
-  background: #3b82f6;
-  color: white;
-}
-.result div {
-  padding: 8px;
-  border-bottom: 1px solid #334155;
-}
-.good { color: #22c55e; }
-.mid { color: #eab308; }
-.bad { color: #ef4444; }
+button {background:#3b82f6;color:white;}
+.good{color:#22c55e;}
+.mid{color:#eab308;}
+.bad{color:#ef4444;}
 </style>
 </head>
 
@@ -49,20 +38,28 @@ button {
 
 <div class="card">
   <label>상대 타입 1</label>
-  <select id="type1"></select>
+  <select id="t1"></select>
 
   <label>상대 타입 2</label>
-  <select id="type2"></select>
+  <select id="t2"></select>
 
-  <button onclick="calculate()">추천 계산</button>
+  <button onclick="calculate()">계산</button>
 </div>
 
-<div class="card result" id="result"></div>
+<div class="card" id="result"></div>
 
 <script>
 
-const types = ["Normal","Fire","Water","Electric","Grass","Ice","Fighting","Poison","Ground","Flying","Psychic","Bug","Rock","Ghost","Dragon","Dark","Steel","Fairy"];
+const typeKor = {
+노말:"Normal", 불꽃:"Fire", 물:"Water", 전기:"Electric", 풀:"Grass",
+얼음:"Ice", 격투:"Fighting", 독:"Poison", 땅:"Ground", 비행:"Flying",
+에스퍼:"Psychic", 벌레:"Bug", 바위:"Rock", 고스트:"Ghost",
+드래곤:"Dragon", 악:"Dark", 강철:"Steel", 페어리:"Fairy"
+};
 
+const korTypes = Object.keys(typeKor);
+
+// FULL 상성표
 const typeChart = {
 Normal:{Rock:0.5,Ghost:0,Steel:0.5},
 Fire:{Fire:0.5,Water:0.5,Grass:2,Ice:2,Bug:2,Rock:0.5,Dragon:0.5,Steel:2},
@@ -85,61 +82,60 @@ Fairy:{Fire:0.5,Fighting:2,Poison:0.5,Dragon:2,Dark:2,Steel:0.5}
 };
 
 // 기본값 1 채우기
-types.forEach(a=>{
-  if(!typeChart[a]) typeChart[a]={};
-  types.forEach(b=>{
-    if(typeChart[a][b]===undefined) typeChart[a][b]=1;
-  });
+Object.values(typeKor).forEach(a=>{
+ if(!typeChart[a]) typeChart[a]={};
+ Object.values(typeKor).forEach(b=>{
+   if(typeChart[a][b]===undefined) typeChart[a][b]=1;
+ });
 });
-
-function getMultiplier(attacker, d1, d2){
-  return typeChart[attacker][d1] * typeChart[attacker][d2];
-}
-
-function calculate(){
-  const t1 = type1.value;
-  const t2 = type2.value;
-
-  let results = [];
-
-  types.forEach(my=>{
-    const attack = getMultiplier(my, t1, t2);
-    const defense = getMultiplier(t1, my, my) * getMultiplier(t2, my, my);
-
-    let score = (attack * 0.6) + (1/defense * 0.4);
-
-    let label = "제외";
-    let cls = "bad";
-
-    if(attack >=2 && defense <=0.5){
-      label = "최적";
-      cls = "good";
-    } else if(attack>=2 || defense<=0.5){
-      label = "후보";
-      cls = "mid";
-    }
-
-    results.push({my, attack, defense, score, label, cls});
-  });
-
-  results.sort((a,b)=> b.score - a.score);
-
-  let html = "<h3>추천 TOP 10</h3>";
-  results.slice(0,10).forEach(r=>{
-    html += `<div class="${r.cls}">
-      <b>${r.my}</b> → ${r.label}
-      (공격:${r.attack} / 방어:${r.defense.toFixed(2)})
-    </div>`;
-  });
-
-  document.getElementById("result").innerHTML = html;
-}
 
 // 드롭다운
-types.forEach(t=>{
-  type1.innerHTML += `<option value="${t}">${t}</option>`;
-  type2.innerHTML += `<option value="${t}">${t}</option>`;
+korTypes.forEach(k=>{
+ t1.innerHTML += `<option>${k}</option>`;
+ t2.innerHTML += `<option>${k}</option>`;
 });
+
+function calculate(){
+ const opp1 = typeKor[t1.value];
+ const opp2 = typeKor[t2.value];
+
+ let results = [];
+
+ korTypes.forEach(k=>{
+   const my = typeKor[k];
+
+   const attack = typeChart[my][opp1] * typeChart[my][opp2];
+   const defense = typeChart[opp1][my] * typeChart[opp2][my];
+
+   let label="제외";
+   if(attack>=2 && defense<=0.5) label="최적";
+   else if(attack>=2 || defense<=0.5) label="후보";
+
+   let score = attack * (1/defense);
+
+   results.push({name:k, attack, defense, label, score});
+ });
+
+ // 정렬 (최적 → 후보 → 점수)
+ results.sort((a,b)=>{
+   if(a.label===b.label) return b.score - a.score;
+   if(a.label==="최적") return -1;
+   if(b.label==="최적") return 1;
+   if(a.label==="후보") return -1;
+   return 1;
+ });
+
+ let html="<h3>추천 TOP10</h3>";
+
+ results.slice(0,10).forEach(r=>{
+   let cls = r.label==="최적"?"good":(r.label==="후보"?"mid":"bad");
+   html += `<div class="${cls}">
+     ${r.name} → ${r.label} (공:${r.attack} / 방:${r.defense})
+   </div>`;
+ });
+
+ result.innerHTML = html;
+}
 
 </script>
 
